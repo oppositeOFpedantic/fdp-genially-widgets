@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FDP Matching Game</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;padding:20px;background:#f6fbff}
+  h1{font-size:20px;margin:0 0 14px}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:900px;margin:auto}
+  .col{background:white;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.08);padding:12px;min-height:320px}
+  .col h2{font-size:14px;margin:0 0 10px;color:#444}
+  .card{background:#eef6ff;border:1px dashed #8bb3ff;border-radius:10px;padding:10px;margin:8px 0;cursor:grab;text-align:center;font-size:16px}
+  .slot{background:#fff;border:2px dashed #ddd;border-radius:10px;padding:12px;margin:8px 0;min-height:44px;display:flex;align-items:center;justify-content:center;color:#aaa}
+  .row{max-width:900px;margin:16px auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  button{padding:10px 14px;border:none;border-radius:10px;background:#2c52ff;color:white;cursor:pointer}
+  .secondary{background:#eef3ff;color:#2c52ff}
+  .chip{padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #ddd}
+</style>
+</head>
+<body>
+<h1>Match Fractions, Decimals, and Percents</h1>
+<div class="row">
+  <button id="shuffle">Shuffle</button>
+  <button class="secondary" id="check">Check</button>
+  <span id="status" class="chip">Drag each item into the correct column.</span>
+</div>
+<div class="board">
+  <div class="col" data-col="fraction"><h2>Fractions</h2><div class="dropzone"></div></div>
+  <div class="col" data-col="decimal"><h2>Decimals</h2><div class="dropzone"></div></div>
+  <div class="col" data-col="percent"><h2>Percents</h2><div class="dropzone"></div></div>
+</div>
+<script>
+const pairs = [
+  ["1/2","0.5","50%"],
+  ["3/4","0.75","75%"],
+  ["1/4","0.25","25%"],
+  ["2/5","0.4","40%"],
+  ["5/8","0.625","62.5%"],
+  ["7/10","0.7","70%"],
+  ["9/20","0.45","45%"]
+];
+let cards=[];
+function makeCards(){
+  const items=[];
+  pairs.forEach((p,i)=>{
+    items.push({type:"fraction",text:p[0],key:i});
+    items.push({type:"decimal",text:p[1],key:i});
+    items.push({type:"percent",text:p[2],key:i});
+  });
+  return items;
+}
+function shuffleArray(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function render(){
+  document.querySelectorAll('.dropzone').forEach(z=>z.innerHTML='');
+  const board = document.querySelector('.board');
+  const cols = {
+    fraction: board.children[0].querySelector('.dropzone'),
+    decimal: board.children[1].querySelector('.dropzone'),
+    percent: board.children[2].querySelector('.dropzone')
+  };
+  cards.forEach(c=>{
+    const el = document.createElement('div');
+    el.className='card'; el.draggable=true;
+    el.textContent=c.text;
+    el.dataset.type=c.type; el.dataset.key=c.key;
+    el.addEventListener('dragstart',e=>{
+      e.dataTransfer.setData('text/plain', JSON.stringify(c));
+    });
+    const colKeys = Object.keys(cols);
+    cols[colKeys[Math.floor(Math.random()*3)]].appendChild(el);
+  });
+  document.querySelectorAll('.dropzone').forEach(zone=>{
+    zone.addEventListener('dragover', e=>e.preventDefault());
+    zone.addEventListener('drop', e=>{
+      e.preventDefault();
+      const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+      const el = document.querySelector(`.card[data-key="${data.key}"][data-type="${data.type}"]`);
+      zone.appendChild(el);
+    });
+  });
+}
+function check(){
+  let correct=0,total=pairs.length*3;
+  document.querySelectorAll('.col').forEach(col=>{
+    const type = col.dataset.col;
+    col.querySelectorAll('.card').forEach(card=>{
+      const good = card.dataset.type===type;
+      card.style.borderColor = good ? '#7ad16c' : '#ff7a7a';
+      card.style.background = good ? '#f0fff0' : '#fff5f5';
+      if(good) correct++;
+    });
+  });
+  const s = document.getElementById('status');
+  s.textContent = `Correct placements: ${correct} / ${total}`;
+}
+document.getElementById('shuffle').onclick = ()=>{ cards = shuffleArray(makeCards()); render(); document.getElementById('status').textContent='Drag each item into the correct column.' };
+document.getElementById('check').onclick = check;
+cards = shuffleArray(makeCards()); render();
+</script>
+</body>
+</html>
